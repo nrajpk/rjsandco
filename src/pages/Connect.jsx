@@ -91,7 +91,12 @@ export default function Connect() {
     {
       icon: 'whatsapp',
       label: person?.whatsapp ? 'WhatsApp me' : 'WhatsApp the Support Desk',
-      value: person?.whatsapp && person.whatsapp !== siteConfig.whatsappNumber ? `+${person.whatsapp}` : siteConfig.whatsappLabel,
+      value:
+        person?.whatsapp && person.whatsapp !== siteConfig.whatsappNumber
+          ? digits(person.phone) === person.whatsapp
+            ? person.phone
+            : `+${person.whatsapp}`
+          : siteConfig.whatsappLabel,
       href: `https://wa.me/${whatsapp}?text=${encodeURIComponent(greeting)}`,
       external: true
     },

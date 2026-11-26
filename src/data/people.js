@@ -63,15 +63,15 @@ export const people = [
     office: 'Kottayam'
   },
   {
-    slug: 'pa-joseph',
-    name: 'CA PA Joseph',
+    slug: 'joseph-pa',
+    name: 'CA Joseph P.A.',
     role: 'Partner',
     qualifications: null,
-    phone: null,
-    whatsapp: null,
-    email: null,
+    phone: '+91 85472 24272',
+    whatsapp: '918547224272',
+    email: 'joseph@rjsandco.in',
     linkedin: null,
-    photo: null,
+    photo: '/people/joseph-pa.jpg',
     office: 'Kottayam'
   }
 ];
