@@ -122,30 +122,29 @@ function Frame({ email, children }) {
 
 function SignIn() {
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [state, setState] = useState({ status: 'idle', message: '' });
 
   const submit = async (event) => {
     event.preventDefault();
     const address = email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) {
-      setState({ status: 'error', message: 'Enter your work email address.' });
+      setState({ status: 'error', message: 'Enter the email on your business card.' });
+      return;
+    }
+    if (!password) {
+      setState({ status: 'error', message: 'Enter your password.' });
       return;
     }
     setState({ status: 'sending', message: '' });
-    const { error } = await supabase.auth.signInWithOtp({
-      email: address,
-      options: { emailRedirectTo: `${window.location.origin}/rjs/admin` }
-    });
-    if (!error) {
-      setState({ status: 'sent', message: address });
-      return;
-    }
-    // The database refuses to create a login for an email that is on no card and no admin list.
-    const message = /database error|not_an_editor/i.test(error.message)
-      ? 'No business card uses this email. Use the email on your card, or ask an admin to add it.'
+    // On success useEditor() hears the new session and opens the editor.
+    const { error } = await supabase.auth.signInWithPassword({ email: address, password });
+    if (!error) return;
+    const message = /invalid login credentials/i.test(error.message)
+      ? 'That email and password don’t match. If you don’t have a password yet, ask an admin to set one.'
       : /rate limit|too many/i.test(error.message)
-        ? 'Too many sign-in emails were sent just now. Wait a few minutes and try again.'
-        : `The sign-in email could not be sent: ${error.message}`;
+        ? 'Too many attempts just now. Wait a few minutes and try again.'
+        : `Couldn’t sign in: ${error.message}`;
     setState({ status: 'error', message });
   };
 
@@ -153,41 +152,42 @@ function SignIn() {
     <Frame>
       <section className="ca-panel ca-narrow">
         <h1>Sign in</h1>
-        {state.status === 'sent' ? (
-          <>
-            <p>
-              We sent a sign-in link to <strong>{state.message}</strong>. Open it on this device to continue.
+        <form onSubmit={submit} noValidate>
+          <p>Use the email on your business card and your password.</p>
+          <label className="ca-field">
+            <span>Email</span>
+            <input
+              type="email"
+              autoComplete="username"
+              inputMode="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              aria-invalid={state.status === 'error'}
+              aria-describedby="signin-error"
+              required
+            />
+          </label>
+          <label className="ca-field">
+            <span>Password</span>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={state.status === 'error'}
+              aria-describedby="signin-error"
+              required
+            />
+          </label>
+          {state.status === 'error' && (
+            <p id="signin-error" className="ca-error" role="alert">
+              {state.message}
             </p>
-            <button type="button" className="ca-text-button" onClick={() => setState({ status: 'idle', message: '' })}>
-              Use another email
-            </button>
-          </>
-        ) : (
-          <form onSubmit={submit} noValidate>
-            <p>Enter the email on your business card and we’ll send you a link to sign in.</p>
-            <label className="ca-field">
-              <span>Email</span>
-              <input
-                type="email"
-                autoComplete="email"
-                inputMode="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                aria-invalid={state.status === 'error'}
-                aria-describedby="signin-error"
-                required
-              />
-            </label>
-            {state.status === 'error' && (
-              <p id="signin-error" className="ca-error" role="alert">
-                {state.message}
-              </p>
-            )}
-            <button type="submit" className="ca-button ca-button--primary" disabled={state.status === 'sending'}>
-              {state.status === 'sending' ? 'Sending…' : 'Send sign-in link'}
-            </button>
-          </form>
-        )}
+          )}
+          <button type="submit" className="ca-button ca-button--primary" disabled={state.status === 'sending'}>
+            {state.status === 'sending' ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
       </section>
     </Frame>
   );
