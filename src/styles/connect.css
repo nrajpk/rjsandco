@@ -152,6 +152,41 @@
   height: auto;
 }
 
+/* While the card loads from the database: a soft placeholder, no spinner. */
+.cc-avatar--loading {
+  margin-top: 72px;
+  background: rgba(255, 255, 255, 0.1);
+  animation: cc-breathe 1.4s ease-in-out infinite;
+}
+
+@keyframes cc-breathe {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-avatar--loading {
+    animation: none;
+  }
+}
+
+/* Quiet secondary action under the main button. */
+.cc-link {
+  margin-top: -4px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.95rem;
+  text-underline-offset: 3px;
+}
+
+button.cc-save {
+  border: 0;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* Name */
 
 .cc-name {

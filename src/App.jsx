@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import Home from './pages/Home.jsx';
@@ -14,6 +14,9 @@ import NotFound from './pages/NotFound.jsx';
 import Letterhead from './pages/Letterhead.jsx';
 import Connect from './pages/Connect.jsx';
 import PrintCard from './pages/PrintCard.jsx';
+
+// Loaded only when an editor opens it, so the Supabase client stays out of the public pages.
+const CardAdmin = lazy(() => import('./pages/CardAdmin.jsx'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -35,7 +38,10 @@ export default function App() {
         {/* Internal tool: printable business card with the QR to /connect/<slug>. */}
         <Route path="rjs/card" element={<PrintCard />} />
         <Route path="rjs/card/:slug" element={<PrintCard />} />
-        {/* Digital business cards behind the QR codes; people live in src/data/people.js. */}
+        {/* Internal tool: editors sign in and add or change the business cards. */}
+        <Route path="rjs/admin" element={<Suspense fallback={null}><CardAdmin /></Suspense>} />
+        <Route path="rjs/admin/:slug" element={<Suspense fallback={null}><CardAdmin /></Suspense>} />
+        {/* Digital business cards behind the QR codes; the cards live in Supabase. */}
         <Route path="connect" element={<Connect />} />
         <Route path="connect/:slug" element={<Connect />} />
         <Route element={<Layout />}>

@@ -3,11 +3,11 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import qrcode from 'qrcode-generator';
 import caIndia from '../assets/ca-india.webp';
 import monogram from '../assets/monogram-large.webp';
-import { findPerson, people } from '../data/people.js';
+import { fetchCards } from '../data/cards.js';
 import { officeCities, siteConfig } from '../data/siteConfig.js';
 import '../styles/print-card.css';
 
-// Internal tool: the printed business card for a person in src/data/people.js.
+// Internal tool: the printed business card for a card in Supabase (edited at /rjs/admin).
 // /rjs/card/<slug> shows the front and back; Print saves a two-page PDF at
 // 96 x 60 mm (a 90 x 54 mm card plus 3 mm bleed on every side) for the printer.
 // The QR on the back opens that person's /connect card.
@@ -109,21 +109,59 @@ function Icon({ name }) {
   );
 }
 
+// { status: 'loading' | 'ready' | 'error', people }
+function usePeople() {
+  const [state, setState] = useState({ status: 'loading', people: [] });
+  useEffect(() => {
+    let live = true;
+    fetchCards()
+      .then((people) => live && setState({ status: 'ready', people }))
+      .catch(() => live && setState({ status: 'error', people: [] }));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return state;
+}
+
 export default function PrintCard() {
   const { slug } = useParams();
-  const navigate = useNavigate();
-  const person = findPerson(slug) || people[0];
-  const [guides, setGuides] = useState(true);
-  const [query] = useSearchParams();
-  const pattern = query.get('pattern') || FRONT_PATTERN;
+  const { status, people } = usePeople();
+  const person = people.find((entry) => entry.slug === String(slug || '').toLowerCase()) || people[0];
 
   useEffect(() => {
     const robots = document.createElement('meta');
     robots.name = 'robots';
     robots.content = 'noindex, nofollow';
     document.head.appendChild(robots);
-    document.title = `Business card: ${person.name} | RJS & Co.`;
     return () => robots.remove();
+  }, []);
+
+  if (!person) {
+    return (
+      <div className="pc-app">
+        <p className="pc-state" role="status">
+          {status === 'loading'
+            ? 'Loading cards…'
+            : status === 'error'
+              ? 'The cards could not be loaded. Check your connection and reload the page.'
+              : 'There are no published cards yet. Add one at /rjs/admin.'}
+        </p>
+      </div>
+    );
+  }
+
+  return <PrintSheets person={person} people={people} />;
+}
+
+function PrintSheets({ person, people }) {
+  const navigate = useNavigate();
+  const [guides, setGuides] = useState(true);
+  const [query] = useSearchParams();
+  const pattern = query.get('pattern') || FRONT_PATTERN;
+
+  useEffect(() => {
+    document.title = `Business card: ${person.name} | RJS & Co.`;
   }, [person.name]);
 
   const office = siteConfig.offices.find((entry) => entry.city === (person.office || siteConfig.city));

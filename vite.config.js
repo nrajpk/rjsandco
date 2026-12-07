@@ -1,7 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { buildVCard, vcardEntries, vcfPath } from './src/data/vcard.js';
+import { buildVCard, vcfPath } from './src/data/vcard.js';
+import { renderCardVCard } from './src/data/vcardServer.js';
 
 // Warns on every build while the firm's credentials are still placeholders.
 function placeholderFactsWarning() {
@@ -19,32 +20,32 @@ function placeholderFactsWarning() {
   };
 }
 
-// Writes one contact file per /connect card to /vcf/<slug>.vcf (and serves the
-// same files in dev). A person's photo is embedded when it is a JPEG in public/.
+// Save Contact files at /vcf/<slug>.vcf. The firm's is written into the build;
+// a person's is built on request from Supabase by api/vcf.js on Vercel, and by
+// the same code here in dev.
 function contactFiles() {
-  const render = (person) => {
-    let photo = null;
-    if (person?.photo && /\.jpe?g$/i.test(person.photo)) {
-      const file = new URL(`./public${person.photo}`, import.meta.url);
-      if (existsSync(file)) photo = readFileSync(file).toString('base64');
-    }
-    return buildVCard(person, photo);
-  };
   return {
     name: 'contact-files',
     configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const path = (req.url || '').split('?')[0];
-        const person = vcardEntries().find((entry) => vcfPath(entry) === path);
-        if (person === undefined) return next();
-        res.setHeader('Content-Type', 'text/vcard; charset=utf-8');
-        res.end(render(person));
+      server.middlewares.use(async (req, res, next) => {
+        const match = (req.url || '').split('?')[0].match(/^\/vcf\/([^/]+)\.vcf$/);
+        if (!match) return next();
+        try {
+          const vcard = await renderCardVCard(match[1]);
+          if (!vcard) {
+            res.statusCode = 404;
+            res.end('This card is not on file.');
+            return;
+          }
+          res.setHeader('Content-Type', 'text/vcard; charset=utf-8');
+          res.end(vcard);
+        } catch (error) {
+          next(error);
+        }
       });
     },
     generateBundle() {
-      vcardEntries().forEach((person) => {
-        this.emitFile({ type: 'asset', fileName: vcfPath(person).slice(1), source: render(person) });
-      });
+      this.emitFile({ type: 'asset', fileName: vcfPath(null).slice(1), source: buildVCard(null) });
     }
   };
 }

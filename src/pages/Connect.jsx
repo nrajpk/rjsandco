@@ -1,16 +1,16 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import caIndia from '../assets/ca-india.webp';
 import mark from '../assets/logo-header.webp';
 import SEO from '../components/SEO.jsx';
-import { findPerson } from '../data/people.js';
+import { fetchCard } from '../data/cards.js';
 import { vcfPath } from '../data/vcard.js';
 import { officeMapHref, siteConfig } from '../data/siteConfig.js';
 import '../styles/connect.css';
 
 // Digital business card: the landing page behind the QR on a printed card.
 // /connect          the firm's card
-// /connect/<slug>   one person's card (src/data/people.js)
+// /connect/<slug>   one person's card, from Supabase (edited at /rjs/admin)
 
 const isIOS = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent);
 const digits = (value) => String(value || '').replace(/\D/g, '');
@@ -49,10 +49,33 @@ function Shell({ children }) {
   );
 }
 
+// { status: 'loading' | 'ready' | 'missing' | 'error', person, retry }
+function useCard(slug) {
+  const [state, setState] = useState({ status: slug ? 'loading' : 'ready', person: null });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!slug) {
+      setState({ status: 'ready', person: null });
+      return undefined;
+    }
+    let live = true;
+    setState({ status: 'loading', person: null });
+    fetchCard(slug)
+      .then((person) => live && setState({ status: person ? 'ready' : 'missing', person }))
+      .catch(() => live && setState({ status: 'error', person: null }));
+    return () => {
+      live = false;
+    };
+  }, [slug, attempt]);
+
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  return { ...state, retry };
+}
+
 export default function Connect() {
   const { slug } = useParams();
-  const person = slug ? findPerson(slug) : null;
-  const missing = Boolean(slug) && !person;
+  const { status, person, retry } = useCard(slug);
 
   useEffect(() => {
     const robots = document.createElement('meta');
@@ -62,7 +85,37 @@ export default function Connect() {
     return () => robots.remove();
   }, []);
 
-  if (missing) {
+  if (status === 'loading') {
+    return (
+      <Shell>
+        <div className="cc-avatar cc-avatar--loading" aria-hidden="true" />
+        <p className="cc-role" role="status">
+          Loading card…
+        </p>
+      </Shell>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <Shell>
+        <SEO title="RJS & Co. | Chartered Accountants" path="/connect" />
+        <div className="cc-avatar cc-avatar--mark">
+          <img src={mark} alt="" />
+        </div>
+        <h1 className="cc-name">This card didn’t load.</h1>
+        <p className="cc-role">Check your connection and try again.</p>
+        <button type="button" className="cc-save" onClick={retry}>
+          Try again
+        </button>
+        <Link className="cc-link" to="/connect">
+          Contact the firm instead
+        </Link>
+      </Shell>
+    );
+  }
+
+  if (status === 'missing') {
     return (
       <Shell>
         <SEO title="Card not found | RJS & Co." path="/connect" />

@@ -1,7 +1,8 @@
 // Builds the .vcf contact file behind "Save Contact" on /connect cards.
-// The files are written at build time by vite.config.js to /vcf/<slug>.vcf,
-// because phones only open a contact reliably from a real file on the server.
-import { people } from './people.js';
+// Phones only open a contact reliably from a real file on the server, so each
+// card has one at /vcf/<slug>.vcf: the firm's is written at build time by
+// vite.config.js, and a person's is built on request by api/vcf.js from the
+// card in Supabase (see vcardServer.js).
 import { siteConfig } from './siteConfig.js';
 
 export const FIRM_VCF_SLUG = 'rjs-and-co';
@@ -59,6 +60,3 @@ export function buildVCard(person, photoBase64 = null) {
     .join('\r\n')
     .concat('\r\n');
 }
-
-// Every card that needs a file: the firm's, then one per person.
-export const vcardEntries = () => [null, ...people];

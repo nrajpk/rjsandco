@@ -5,5 +5,8 @@
       "headers": [{ "key": "Content-Type", "value": "text/vcard; charset=utf-8" }]
     }
   ],
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/vcf/:file", "destination": "/api/vcf?file=:file" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
 }

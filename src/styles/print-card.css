@@ -12,6 +12,13 @@
   font-family: var(--f-ui);
 }
 
+.pc-state {
+  margin: 0;
+  padding: 48px 24px;
+  text-align: center;
+  color: #4a5563;
+}
+
 /* Toolbar (screen only) */
 
 .pc-bar {
